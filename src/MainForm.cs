@@ -742,6 +742,9 @@ namespace PdfMini
                 {
                     doc.DocumentName = _lblFile.Text;
                     doc.PrintPage += PrintNupPage;
+                    // Preview consumes PrintPage events too; restore the selected range
+                    // when actual printing starts from the preview dialog.
+                    doc.BeginPrint += ResetPrintRange;
 
                     // 应用面板里选的打印机与份数
                     if (!string.IsNullOrEmpty(_nup.PrinterName))
@@ -841,6 +844,17 @@ namespace PdfMini
             PrintPageToGraphics(e.Graphics, _s.Pages[index], e.MarginBounds);
             _printCursor++;
             e.HasMorePages = _printCursor <= _printTo;
+        }
+
+        private void ResetPrintRange(object sender, PrintEventArgs e)
+        {
+            if (_nup == null || _s == null || _s.Count == 0) return;
+            int from = Math.Max(1, Math.Min(_nup.PageFrom, _s.Count));
+            int to = _nup.PageTo <= 0
+                ? _s.Count
+                : Math.Max(from, Math.Min(_nup.PageTo, _s.Count));
+            _printCursor = from - 1;
+            _printTo = to;
         }
 
         /// <summary>把一页画到打印 Graphics 上：300dpi 分条带渲染，峰值内存只一条带子。</summary>
