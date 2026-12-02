@@ -7,7 +7,7 @@ Windows 单文件小工具。做两件事：**舒服地读 PDF**，**顺手拆�
 
 ## 下载（不用自己编译）
 
-到 [Releases](https://github.com/cjfranklin1/PdfMini/releases/latest) 下载 `PdfMini-1.0.0-win-x64.zip`（约 3.6 MB），
+到 [Releases](https://github.com/cjfranklin1/PdfMini/releases/latest) 下载最新的 `PdfMini-<版本>-win-x64.zip`（约 3.8 MB），
 解压到任意目录，双击 `PdfMini.exe` 即可 —— 包内已含 `pdfium.dll`，无需安装任何运行库。
 
 > exe 未做代码签名，首次运行 Windows SmartScreen 可能提示，点「更多信息 → 仍要运行」。
@@ -61,7 +61,7 @@ build-uitest.cmd && dist\UiTest.exe test\sample6.pdf test "" test\outline.pdf   
 - 夜间反色（黑底白字，缩略图保持原样）
 - **全文查找 + 页面高亮**：命中处直接画黄色高亮（跨行文字按行拆分），再按一次回车/「找」跳到下一个命中页；Esc 清除高亮
 - 复制当前页全部文字（扫描件会提示“没有文字层”）
-- **打印（Ctrl+P）**：所见即所得，300dpi 分条带渲染，峰值内存只多 10MB 左右
+- **打印（Ctrl+P）**：所见即所得，300dpi 分条带渲染，峰值内存只多 10MB 左右。可选 **黑白打印（转灰度）**，省彩色墨
 - 记住每份文件上次读到第几页（存在 `%APPDATA%\PdfMini\state.txt`）
 - 加密 PDF 会弹密码框
 - 拖放打开、DPI 感知（150% 缩放不糊）
