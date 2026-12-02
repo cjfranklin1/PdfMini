@@ -23,6 +23,7 @@ namespace PdfMini
         public float GapMm = 2f;                      // 页间距（毫米）
         public bool DrawBorder = true;                // 画裁剪虚线框
         public bool OriginalSize;                     // 尽量按原始大小（仍会缩到格内）
+        public bool Grayscale;                        // 黑白打印（转灰度，省彩色墨）
         public int PageFrom = 1;                      // 打印范围：起始页（1 基）
         public int PageTo = 0;                        // 打印范围：结束页（0 = 到最后一页）
         public string PrinterName = "";               // 打印机（空 = 系统默认）
@@ -107,6 +108,7 @@ namespace PdfMini
         private readonly NumericUpDown _numGap;
         private readonly CheckBox _chkBorder;
         private readonly CheckBox _chkOriginal;
+        private readonly CheckBox _chkGray;
         private readonly NumericUpDown _numFrom;
         private readonly NumericUpDown _numTo;
         private readonly ComboBox _cbPrinter;
@@ -127,7 +129,7 @@ namespace PdfMini
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            ClientSize = new Size(452, 512);
+            ClientSize = new Size(452, 546);
             Font = new Font("Microsoft YaHei UI", 9f);
 
             Label title = new Label();
@@ -210,16 +212,23 @@ namespace PdfMini
             _chkOriginal.Checked = init.OriginalSize;
             Controls.Add(_chkOriginal);
 
+            _chkGray = new CheckBox();
+            _chkGray.Text = "黑白打印（转灰度，省彩色墨）";
+            _chkGray.Location = new Point(30, 244);
+            _chkGray.AutoSize = true;
+            _chkGray.Checked = init.Grayscale;
+            Controls.Add(_chkGray);
+
             // 打印机
             Label lPrinter = new Label();
             lPrinter.Text = "打印机";
-            lPrinter.Location = new Point(18, 254);
+            lPrinter.Location = new Point(18, 288);
             lPrinter.AutoSize = true;
             Controls.Add(lPrinter);
 
             _cbPrinter = new ComboBox();
             _cbPrinter.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cbPrinter.Location = new Point(103, 251);
+            _cbPrinter.Location = new Point(103, 285);
             _cbPrinter.Width = 330;
             foreach (string name in PrinterSettings.InstalledPrinters)
                 _cbPrinter.Items.Add(name);
@@ -248,12 +257,12 @@ namespace PdfMini
             // 份数
             Label lCopies = new Label();
             lCopies.Text = "份数";
-            lCopies.Location = new Point(18, 290);
+            lCopies.Location = new Point(18, 324);
             lCopies.AutoSize = true;
             Controls.Add(lCopies);
 
             _numCopies = new NumericUpDown();
-            _numCopies.Location = new Point(103, 287);
+            _numCopies.Location = new Point(103, 321);
             _numCopies.Width = 62;
             _numCopies.Minimum = 1;
             _numCopies.Maximum = 99;
@@ -262,25 +271,25 @@ namespace PdfMini
 
             Label lCopies2 = new Label();
             lCopies2.Text = "份";
-            lCopies2.Location = new Point(171, 290);
+            lCopies2.Location = new Point(171, 324);
             lCopies2.AutoSize = true;
             Controls.Add(lCopies2);
 
             // 打印范围
             Label lRange = new Label();
             lRange.Text = "打印范围";
-            lRange.Location = new Point(18, 326);
+            lRange.Location = new Point(18, 360);
             lRange.AutoSize = true;
             Controls.Add(lRange);
 
             Label lFrom = new Label();
             lFrom.Text = "第";
-            lFrom.Location = new Point(103, 326);
+            lFrom.Location = new Point(103, 360);
             lFrom.AutoSize = true;
             Controls.Add(lFrom);
 
             _numFrom = new NumericUpDown();
-            _numFrom.Location = new Point(124, 323);
+            _numFrom.Location = new Point(124, 357);
             _numFrom.Width = 62;
             _numFrom.Minimum = 1;
             _numFrom.Maximum = Math.Max(1, _pageCount);
@@ -289,12 +298,12 @@ namespace PdfMini
 
             Label lTo = new Label();
             lTo.Text = "页 到";
-            lTo.Location = new Point(192, 326);
+            lTo.Location = new Point(192, 360);
             lTo.AutoSize = true;
             Controls.Add(lTo);
 
             _numTo = new NumericUpDown();
-            _numTo.Location = new Point(236, 323);
+            _numTo.Location = new Point(236, 357);
             _numTo.Width = 62;
             _numTo.Minimum = 1;
             _numTo.Maximum = Math.Max(1, _pageCount);
@@ -305,26 +314,26 @@ namespace PdfMini
 
             Label lTo2 = new Label();
             lTo2.Text = "页（共 " + _pageCount + " 页）";
-            lTo2.Location = new Point(304, 326);
+            lTo2.Location = new Point(304, 360);
             lTo2.AutoSize = true;
             Controls.Add(lTo2);
 
             _lblHint = new Label();
-            _lblHint.Location = new Point(18, 364);
+            _lblHint.Location = new Point(18, 398);
             _lblHint.Size = new Size(416, 60);
             _lblHint.ForeColor = Color.FromArgb(90, 90, 90);
             Controls.Add(_lblHint);
 
             Button ok = new Button();
             ok.Text = "预览并打印";
-            ok.Location = new Point(224, 464);
+            ok.Location = new Point(224, 498);
             ok.Size = new Size(110, 28);
             ok.DialogResult = DialogResult.OK;
             Controls.Add(ok);
 
             Button cancel = new Button();
             cancel.Text = "取消";
-            cancel.Location = new Point(346, 464);
+            cancel.Location = new Point(346, 498);
             cancel.Size = new Size(76, 28);
             cancel.DialogResult = DialogResult.Cancel;
             Controls.Add(cancel);
@@ -338,6 +347,7 @@ namespace PdfMini
             _cmbDir.SelectedIndexChanged += OnAnyChanged;
             _numGap.ValueChanged += OnAnyChanged;
             _chkOriginal.CheckedChanged += OnAnyChanged;
+            _chkGray.CheckedChanged += OnAnyChanged;
             _numFrom.ValueChanged += OnAnyChanged;
             _numTo.ValueChanged += OnAnyChanged;
 
@@ -377,10 +387,11 @@ namespace PdfMini
             string rangeNote = (from == 1 && to == _pageCount)
                 ? "" : string.Format(CultureInfo.InvariantCulture,
                     "（第 {0}~{1} 页）", from, to);
+            string grayNote = _chkGray.Checked ? " 黑白。": "";
             _lblHint.Text = string.Format(
                 CultureInfo.InvariantCulture,
-                "打印 {0} 页{1} → 输出 {2} 张纸。{3}",
-                selected, rangeNote, sheets, autoNote);
+                "打印 {0} 页{1} → 输出 {2} 张纸。{3}{4}",
+                selected, rangeNote, sheets, autoNote, grayNote);
         }
 
         private void Collect()
@@ -391,6 +402,7 @@ namespace PdfMini
             r.GapMm = (float)_numGap.Value;
             r.DrawBorder = _chkBorder.Checked;
             r.OriginalSize = _chkOriginal.Checked;
+            r.Grayscale = _chkGray.Checked;
             r.PageFrom = (int)_numFrom.Value;
             r.PageTo = (int)_numTo.Value;
             r.PrinterName = _cbPrinter.SelectedItem == null

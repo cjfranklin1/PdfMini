@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Printing;
 using System.Globalization;
 using System.IO;
@@ -816,7 +817,7 @@ namespace PdfMini
                     }
                 }
 
-                PrintPageToGraphics(e.Graphics, _s.Pages[idx], cells[i], cfg.OriginalSize);
+                PrintPageToGraphics(e.Graphics, _s.Pages[idx], cells[i], cfg.OriginalSize, cfg.Grayscale);
                 drawn++;
             }
 
@@ -866,6 +867,12 @@ namespace PdfMini
 
         private void PrintPageToGraphics(Graphics g, PageRef pr, Rectangle margin, bool originalSize)
         {
+            PrintPageToGraphics(g, pr, margin, originalSize, false);
+        }
+
+        /// <summary>把一页画到打印 Graphics 上；grayscale = 黑白（按亮度转灰）。</summary>
+        private void PrintPageToGraphics(Graphics g, PageRef pr, Rectangle margin, bool originalSize, bool grayscale)
+        {
             const float printDpi = 300f;
             const int bandHeight = 768;
 
@@ -902,14 +909,41 @@ namespace PdfMini
                     g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                     g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-                    for (int top = 0; top < fullH; top += bandHeight)
+                    ImageAttributes grayAttr = null;
+                    if (grayscale)
                     {
-                        using (Bitmap band = PdfApi.RenderBand(page, scale, pr.Rot / 90, fullW, fullH, top, bandHeight))
+                        // 按人眼亮度加权转灰（不是简单取平均），彩色墨盒只出黑
+                        ColorMatrix cm = new ColorMatrix(new float[][]
                         {
-                            float bandY = y + drawH * top / fullH;
-                            float bandH = drawH * band.Height / fullH;
-                            g.DrawImage(band, new RectangleF(x, bandY, drawW, bandH));
+                            new float[] { 0.299f, 0.299f, 0.299f, 0f, 0f },
+                            new float[] { 0.587f, 0.587f, 0.587f, 0f, 0f },
+                            new float[] { 0.114f, 0.114f, 0.114f, 0f, 0f },
+                            new float[] { 0f, 0f, 0f, 1f, 0f },
+                            new float[] { 0f, 0f, 0f, 0f, 1f }
+                        });
+                        grayAttr = new ImageAttributes();
+                        grayAttr.SetColorMatrix(cm, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+                    }
+                    try
+                    {
+                        for (int top = 0; top < fullH; top += bandHeight)
+                        {
+                            using (Bitmap band = PdfApi.RenderBand(page, scale, pr.Rot / 90, fullW, fullH, top, bandHeight))
+                            {
+                                float bandY = y + drawH * top / fullH;
+                                float bandH = drawH * band.Height / fullH;
+                                RectangleF dest = new RectangleF(x, bandY, drawW, bandH);
+                                if (grayAttr != null)
+                                    g.DrawImage(band, Rectangle.Round(dest), 0f, 0f, band.Width, band.Height,
+                                        GraphicsUnit.Pixel, grayAttr);
+                                else
+                                    g.DrawImage(band, dest);
+                            }
                         }
+                    }
+                    finally
+                    {
+                        if (grayAttr != null) grayAttr.Dispose();
                     }
                 }
                 finally
