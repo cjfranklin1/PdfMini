@@ -26,6 +26,7 @@ CORE = ["dist/PdfMini.exe", "dist/pdfium.dll", "README.md", "CHANGELOG.md",
 # 逐项列出 licenses/**，更新依赖时同步清单，不打包额外文件。
 DOCX = [
     "docx/node.exe", "docx/main.mjs", "docx/pdfium.wasm", "docx/NOTICE.txt",
+    "docx/pdfmini-ocr.exe", "docx/OCR-NOTICES.txt",
     "docx/licenses/@embedpdf-pdfium@2.15.1-LICENSE",
     "docx/licenses/@embedpdf-pdfium@2.15.1-LICENSE.pdfium",
     "docx/licenses/@nodable-entities@3.1.0-entities.license",

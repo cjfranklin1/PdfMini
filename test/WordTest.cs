@@ -78,7 +78,7 @@ class WordTest
             dest = args[0];
             string exe = Path.Combine(Application.StartupPath,"PdfMini.exe");
             Assembly app = Assembly.LoadFrom(exe);
-            Check(Environment.Is64BitProcess && Environment.OSVersion.Platform == PlatformID.Win32NT && app.GetName().Version.ToString() == "1.3.0.0" && FileVersionInfo.GetVersionInfo(exe).FileVersion == "1.3.0.0", "Windows x64 " + Environment.OSVersion + " " + exe + " 1.3.0.0");
+            Check(Environment.Is64BitProcess && Environment.OSVersion.Platform == PlatformID.Win32NT && app.GetName().Version.ToString() == "1.3.1.0" && FileVersionInfo.GetVersionInfo(exe).FileVersion == "1.3.1.0", "Windows x64 " + Environment.OSVersion + " " + exe + " 1.3.1.0");
             Type api = app.GetType("PdfMini.PdfApi");
             api.GetMethod("FPDF_InitLibrary").Invoke(null,null);
             form = (Form)Activator.CreateInstance(app.GetType("PdfMini.MainForm"),new object[] {null});
