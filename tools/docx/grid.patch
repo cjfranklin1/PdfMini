@@ -1,0 +1,63 @@
+--- a/packages/pdf2docx/src/pipeline.ts
++++ b/packages/pdf2docx/src/pipeline.ts
+@@ -6,6 +6,7 @@
+  */
+ import { analyzePage, PAGE_CONFIDENCE_MIN } from './analyze'
+ import { classifyPages } from './analyze/canvas'
++import { normalizeShapes } from './analyze/shapes'
+ import { detectFurniture, type FurnitureHf, type FurnitureResult } from './analyze/furniture'
+ import type { ListSeq } from './analyze/lists'
+ import {
+@@ -334,6 +335,8 @@
+               index: p.index,
+               heightPt: p.heightPt,
+               chars: p.chars,
++              shapes: p.paths.length ? () => normalizeShapes(p.paths, { roundedRectEdges: p.cellData === true }) : undefined,
++              widthPt: p.widthPt,
+               skip: p.scanned || p.degraded,
+             })),
+             // cell-data: repeated lines with no header/footer seat keep every
+--- a/packages/pdf2docx/src/analyze/furniture.ts
++++ b/packages/pdf2docx/src/analyze/furniture.ts
+@@ -14,7 +14,9 @@
+  * Text appearing at the top of only one or two pages is content, not a
+  * header — the repeat threshold scales with the page count.
+  */
+-import type { PdfChar } from '../ir'
++import { rectCenterX, rectCenterY } from '../geometry'
++import { solvePageGrids } from './table'
++import type { PageShapes, PdfChar } from '../ir'
+ import { groupIntoLines, isSpaceCode } from './lines'
+ 
+ /** a line is header/footer material only within this distance of the page edge */
+@@ -39,6 +41,8 @@
+   index: number
+   heightPt: number
+   chars: readonly PdfChar[]
++  shapes?: () => PageShapes
++  widthPt?: number
+   skip?: boolean
+ }
+ 
+@@ -280,7 +284,20 @@
+   const top: BandLine[] = []
+   const bottom: BandLine[] = []
+   for (const { page, at } of textPages) {
+-    for (const raw of groupIntoLines(page.chars)) {
++    // Exclude cell glyphs before clustering, not the entire baseline: a
++    // genuine page header can share the top band with a repeated grid row.
++    const boxes = page.shapes ? solvePageGrids(page.shapes())
++      .filter(g => !g.lowRank && page.heightPt - g.box.y1 <= BAND_PT &&
++        !(page.widthPt && g.box.x1 - g.box.x0 >= 0.96 * page.widthPt &&
++          g.box.y1 - g.box.y0 >= 0.96 * page.heightPt))
++      .map(g => g.box) : []
++    const candidates = boxes.length ? page.chars.filter(c => {
++      const y = rectCenterY(c.box)
++      if (page.heightPt - c.box.y1 > BAND_PT) return true
++      const x = rectCenterX(c.box)
++      return !boxes.some(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)
++    }) : page.chars
++    for (const raw of groupIntoLines(candidates)) {
+       const text = raw.chars
+         .filter(isVisible)
+         .map((c) => c.text)

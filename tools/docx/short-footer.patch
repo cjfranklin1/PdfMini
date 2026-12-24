@@ -1,0 +1,14 @@
+--- a/packages/pdf2docx/src/analyze/furniture.ts
++++ b/packages/pdf2docx/src/analyze/furniture.ts
+@@ -313,7 +313,10 @@
+       const entry =
+         slot.pages.size >= repeatMin && emitted < HF_MAX_PER_BAND
+           ? pageNoHf(bandName, slot, firstTextPage)
+-          : null
++          // Two pages: only restore explicitly labelled, fully tracked numbers.
++          : pages.length === 2 && slot.pages.size === pages.length && emitted < HF_MAX_PER_BAND
++            ? mixedPageHf(bandName, slot, firstTextPage)
++            : null
+       if (entry) {
+         hf.push(entry)
+         emitted++

@@ -1,0 +1,23 @@
+--- a/packages/pdf2docx/src/analyze/table.ts
++++ b/packages/pdf2docx/src/analyze/table.ts
+@@ -1216,6 +1216,20 @@
+           }
+           if (inside.length > 0) {
+             cell.blocks = groupIntoBlocks(analyzeChars(inside))
++            // Short aligned labels have room to continue on the same line.
++            // Keep their distinct baselines without forcing prose wraps.
++            const width = box.x1 - box.x0
++            for (const block of cell.blocks) {
++              for (let i = 1; i < block.lines.length; i++) {
++                const prev = block.lines[i - 1]!.box
++                const line = block.lines[i]!
++                const cur = line.box
++                if (prev.y0 >= cur.y1 && Math.abs(prev.x0 - cur.x0) <= 2 &&
++                    prev.x1 - prev.x0 + cur.x1 - cur.x0 <= width * 0.7) {
++                  line.hardBreakBefore = true
++                }
++              }
++            }
+             const vAlign = detectCellVAlign(box, inside)
+             if (vAlign) cell.vAlign = vAlign
+           }

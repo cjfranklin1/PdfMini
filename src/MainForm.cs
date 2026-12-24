@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace PdfMini
 {
-    internal sealed class MainForm : Form, IPageSource
+    internal sealed partial class MainForm : Form, IPageSource
     {
         private const float BaseScale = 96f / 72f;   // 100% = 96dpi
 
@@ -63,6 +63,7 @@ namespace PdfMini
             _pendingOpen = openPath;
 
             Text = "PdfMini";
+            Icon = AboutForm.AppIcon;
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             int winW = Math.Min(1440, wa.Width - 120);
             int winH = Math.Min(940, wa.Height - 90);
@@ -217,6 +218,9 @@ namespace PdfMini
             bar.Items.Add(MakeButton("合并…", "把别的 PDF 追加到末尾", delegate { AskMerge(false); }));
             bar.Items.Add(MakeButton("插入…", "插到当前页之后", delegate { AskMerge(true); }));
             bar.Items.Add(MakeButton("另存…", "Ctrl+S 不会改动原文件", delegate { AskSaveAs(); }));
+            _wordButton = MakeButton("导出为 Word…", "离线导出当前已保存的 PDF（不含 OCR）", WordClick);
+            _wordButton.Enabled = false;
+            bar.Items.Add(_wordButton);
             bar.Items.Add(MakeButton("打印…", "Ctrl+P 打印（可选 1/2/4 页每张、页范围、预览）", delegate { AskNupPrint(); }));
             bar.Items.Add(new ToolStripSeparator());
 
@@ -394,7 +398,8 @@ namespace PdfMini
 
             CloseSession();
             Session s = new Session();
-            s.BasePath = path;
+            s.BasePath = Path.GetFullPath(path);
+            _wordButton.Enabled = true;
             PdfDoc doc = new PdfDoc(handle, path);
             s.Docs.Add(doc);
             for (int i = 0; i < count; i++) s.Pages.Add(new PageRef(doc, i));
@@ -427,6 +432,7 @@ namespace PdfMini
             {
                 _s.Dispose();
                 _s = null;
+                if (_wordJob == null) _wordButton.Enabled = false;
             }
             lock (_cacheLock)
             {
@@ -1820,6 +1826,13 @@ namespace PdfMini
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            if (_wordJob != null)
+            {
+                e.Cancel = true;
+                _closeAfterWord = true;
+                CancelWord();
+                return;
+            }
             base.OnFormClosing(e);
             if (_s != null && _s.Dirty && _s.Count > 0)
             {

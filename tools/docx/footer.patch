@@ -1,0 +1,42 @@
+--- a/packages/pdf2docx/src/analyze/furniture.ts
++++ b/packages/pdf2docx/src/analyze/furniture.ts
+@@ -230,6 +230,30 @@
+   return shell ? { ...shell, text, pageNo: true } : null
+ }
+ 
++/** A record ID can count pages by accident. For mixed text require an
++ * explicit page label at the changing number AND an identical remainder
++ * on every page, including other numbers. Ambiguous slots stay in flow. */
++function mixedPageHf(band: 'top' | 'bottom', slot: Slot, first: number): FurnitureHf | null {
++  if (slot.lines.length !== slot.pages.size) return null
++  const entry = pageNoHf(band, slot, first)
++  if (!entry) return null
++  const parts = entry.text.split(HF_PAGE_MARK)
++  if (parts.length !== 2) return null
++  const [prefix, suffix] = parts as [string, string]
++  const labeled = /(?:\b(?:page|pg\.?|p\.|стр\.?)|ページ|页|頁)\s*[:：#-]?\s*$/iu.test(prefix)
++    || (/第\s*$/.test(prefix) && /^\s*[页頁]/.test(suffix))
++    || /^\s*ページ/.test(suffix)
++  if (!labeled) return null
++  for (const line of slot.lines) {
++    const text = lineText(line.chars)
++    const matches = digitRuns(text).some((r) =>
++      r.value === line.page + 1 && text.slice(0, r.index) === prefix &&
++      text.slice(r.index + r.length) === suffix)
++    if (!matches) return null
++  }
++  return entry
++}
++
+ /** a verbatim-repeated slot as an HF entry (representative = second occurrence) */
+ function textHf(band: 'top' | 'bottom', slot: Slot, firstTextPage: number): FurnitureHf | null {
+   const ordered = [...slot.lines].sort((a, b) => a.page - b.page)
+@@ -336,7 +360,7 @@
+       .map((l) => ({ ...l, norm: l.norm.replace(/[0-9０-９]+/g, '#') }))
+     for (const slot of slotsOf(masked)) {
+       if (slot.pages.size < repeatMin || emitted >= HF_MAX_PER_BAND) continue
+-      const entry = pageNoHf(bandName, slot, firstTextPage)
++      const entry = mixedPageHf(bandName, slot, firstTextPage)
+       if (!entry) continue
+       hf.push(entry)
+       emitted++

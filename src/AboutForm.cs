@@ -9,7 +9,15 @@ namespace PdfMini
     internal sealed class AboutForm : Form
     {
         internal const string StudioName = "cjfranklin 工作室";
-        internal const string AppVersion = "1.0";
+        internal static readonly string AppVersion = typeof(AboutForm).Assembly.GetName().Version.ToString(3);
+
+        internal static readonly Icon AppIcon = LoadAppIcon();
+
+        private static Icon LoadAppIcon()
+        {
+            try { return System.Drawing.Icon.ExtractAssociatedIcon(typeof(AboutForm).Assembly.Location); }
+            catch { return null; }
+        }
 
         public AboutForm()
         {
@@ -26,14 +34,16 @@ namespace PdfMini
 
             int m = Scale(20, dpi);
 
-            Icon appIcon = null;
-            try { appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
-            catch { }
+            Icon = AppIcon;
 
             PictureBox logo = new PictureBox();
             logo.SetBounds(m, m, Scale(64, dpi), Scale(64, dpi));
             logo.SizeMode = PictureBoxSizeMode.Zoom;
-            if (appIcon != null) logo.Image = appIcon.ToBitmap();
+            if (AppIcon != null)
+            {
+                logo.Image = AppIcon.ToBitmap();
+                logo.Disposed += delegate { logo.Image.Dispose(); };
+            }
             Controls.Add(logo);
 
             int tx = m + Scale(78, dpi);
@@ -47,7 +57,7 @@ namespace PdfMini
             Controls.Add(title);
 
             Label sub = new Label();
-            sub.Text = "极简 PDF 阅读器 · 页面拆分 / 合并";
+            sub.Text = "PDF 阅读 · 拆分 / 合并 · 导出 Word";
             sub.ForeColor = Color.FromArgb(96, 100, 106);
             sub.AutoSize = true;
             sub.Location = new Point(tx, Scale(58, dpi));

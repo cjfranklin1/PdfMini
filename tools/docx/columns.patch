@@ -1,0 +1,56 @@
+--- a/packages/pdf2docx/src/analyze/columns.ts
++++ b/packages/pdf2docx/src/analyze/columns.ts
+@@ -421,6 +421,44 @@
+   return out
+ }
+ 
++/** An isolated figure below BOTH columns may leave the gutter intact.
++ * Split only a terminal inline image + nearby caption in the first read
++ * column. The other column must also have ended, at a comparable level.
++ * PDF y increases upward. Keep the original column widths and gutter. */
++function splitTrailingFigure(s: LayoutSection): LayoutSection[] {
++  if (s.columns.length !== 2) return [s]
++  const first = s.dir === 'rtl' ? 1 : 0
++  const col = s.columns[first]!
++  const items = col.elements
++  if (items.length < MIN_COLUMN_ELEMENTS + 2) return [s]
++  // A distant trailing note can occupy the same x band. Keep it after the pair.
++  const last = items[items.length - 1]!
++  const prev = items[items.length - 2]!
++  const note = last.unit && prev.unit && prev.box.y0 - last.box.y1 > 6 * prev.unit.fontSize
++  const index = items.length - (note ? 3 : 2)
++  if (index < MIN_COLUMN_ELEMENTS) return [s]
++  const image = items[index]!
++  const caption = items[index + 1]!
++  if (image.block?.kind !== 'image' || !caption.unit) return [s]
++  const a = image.box, b = caption.box
++  const gap = a.y0 - b.y1
++  if (gap < 0 || gap > 2.5 * caption.unit.fontSize ||
++      b.x0 < a.x0 - caption.unit.fontSize || b.x1 > a.x1 + caption.unit.fontSize) return [s]
++  const rest = items.slice(0, index)
++  const other = s.columns[1 - first]!
++  // LayoutColumn.box shares the section height; measure actual ink instead.
++  const leftEnd = minOf(rest.map(e => e.box.y0))
++  const rightEnd = minOf(other.elements.map(e => e.box.y0))
++  const em = median([...rest, ...other.elements].filter(e => e.unit).map(e => e.unit!.fontSize))
++  const y0 = Math.min(leftEnd, rightEnd)
++  if (!(em > 0) || Math.abs(leftEnd - rightEnd) > 2 * em ||
++      y0 - a.y1 < Math.max(3 * em, 1.5 * gap)) return [s]
++  const columns = s.columns.map(c => ({
++    box: { ...c.box, y0 }, elements: c === col ? rest : c.elements,
++  }))
++  return [{ ...s, columns, box: { ...s.box, y0 } }, buildSectionSingle(items.slice(index))]
++}
++
+ export function detectSections(
+   elements: readonly SectionElement[],
+   pageHeightPt: number,
+@@ -461,7 +499,7 @@
+ 
+   if (footer.length > 0) sections.push(buildSectionSingle(footer))
+   sections.sort((a, b) => b.box.y1 - a.box.y1)
+-  return sections
++  return landscape ? sections : sections.flatMap(splitTrailingFigure)
+ }
+ 
+ function buildSectionSingle(elements: SectionElement[]): LayoutSection {

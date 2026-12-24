@@ -1,14 +1,13 @@
-# PdfMini — 极简 PDF 阅读器（阅读 + 拆页/合并）
+# PdfMini — 极简 PDF 阅读器（阅读 + 拆页/合并 + 离线导出 Word）
 
-Windows 单文件小工具。做两件事：**舒服地读 PDF**，**顺手拆页/合并**。
-不装运行库、不写注册表、不联网、不改原文件。
+Windows x64 便携工具。阅读 PDF、整理页面、排版打印、离线导出 Word，无需上传文档。
 
 ![阅读界面](docs/screenshots/01-reading.png)
 
 ## 下载（不用自己编译）
 
-到 [Releases](https://github.com/cjfranklin1/PdfMini/releases/latest) 下载最新的 `PdfMini-<版本>-win-x64.zip`（约 3.8 MB），
-解压到任意目录，双击 `PdfMini.exe` 即可 —— 包内已含 `pdfium.dll`，无需安装任何运行库。
+到 [Releases](https://github.com/cjfranklin1/PdfMini/releases/latest) 下载最新的 `PdfMini-<版本>-win-x64.zip`，
+解压到任意目录，双击 `PdfMini.exe` 即可 —— 请保留 `pdfium.dll` 和随版本提供的整个 `docx` 目录。
 
 > exe 未做代码签名，首次运行 Windows SmartScreen 可能提示，点「更多信息 → 仍要运行」。
 > 校验：`sha256` 见 Release 说明页。
@@ -29,7 +28,15 @@ Windows 单文件小工具。做两件事：**舒服地读 PDF**，**顺手拆�
 
 > `PdfMini.exe` 和 `pdfium.dll` **必须放在同一目录**，复制走的时候整个 `dist` 一起拷。
 
-### 从源码自己构建（克隆后三步）
+### 离线导出 Word（1.3.0）
+
+打开 PDF → 工具栏「导出为 Word…」→ 选择本地 NTFS 上的新 `.docx` 文件名。不会覆盖已有文件。若已调整页面，请先另存 PDF。转换期间可继续阅读，点「取消 Word 导出」可中止；单次限时 10 分钟。
+
+- 有文字层的内容可导出为可编辑文字和逐页原生表格，不自动合并跨页表格。版式可能与原稿不同。
+- 无 OCR。混合文档的扫描页以图片保留并提示页码；纯扫描或空白文档不输出。
+- 请完整保留 `dist\docx\`（私有 Node、脚本、WASM 及许可），无需安装 Node 或 Office。组件缺失不影响基本阅读。`build.cmd` 只编译主程序，转换组件构建与许可见 `tools/docx/README.md` 和 `docx/NOTICE.txt`。
+
+### 从源码自己构建
 
 ```bat
 powershell -ExecutionPolicy Bypass -File tools\fetch-pdfium.ps1   :: 下载 pdfium.dll（7.2MB，不入库）
@@ -40,7 +47,7 @@ build-uitest.cmd && dist\UiTest.exe test\sample6.pdf test "" test\outline.pdf   
 依赖只有 Windows 10/11 自带的 .NET Framework 4.8（`csc.exe`），**不需要安装 SDK**。
 第三方组件与许可证见 [NOTICE.md](NOTICE.md)。
 
-## 体积与内存（实测）
+## 旧版阅读器体积与内存（历史数据，不含约 101 MB 的转换组件及转换进程）
 
 | 项 | 数值 |
 |---|---|
@@ -93,7 +100,7 @@ pdfmini/
 ├─ src/            PdfApi.cs(pdfium封装) Session.cs(页序模型) PageView.cs MainForm.cs
 │                  AboutForm.cs(关于窗) AssemblyInfo.cs(版本/工作室署名) Program.cs
 ├─ assets/         app.ico（7 个尺寸：16/24/32/48/64/128/256）+ 预览图
-├─ dist/           PdfMini.exe + pdfium.dll  ← 发布物，就这两个文件
+├─ dist/           PdfMini.exe + pdfium.dll + docx/（完整离线转换组件）
 ├─ vendor/         pdfium-binaries(chromium/8111, win-x64) 原始包 + 头文件 + LICENSE
 ├─ test/           sample6.pdf / extra3.pdf 测试素材, EngineTest.cs, UiTest.cs, 离屏快照
 ├─ tools/          make-icon.ps1（程序化生成图标）
